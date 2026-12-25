@@ -1,0 +1,23 @@
+﻿step,action,detail,records_before,records_after,records_affected
+1,Load raw OpenAlex data,File: openalex.jsonl,,27254.0,
+2,Load raw arXiv data,File: arxiv.csv,,6516.0,
+3,Rebuild OpenAlex abstracts,OpenAlex stores abstracts as an inverted index (word -> positions). Rebuilt into normal text.,27254.0,27254.0,24292.0
+4,Flag missing abstracts,"Records with no abstract in OpenAlex (kept, but flagged).",27254.0,27254.0,2962.0
+5,Remove duplicate arXiv records,Same arXiv ID appearing twice; kept the latest update.,6516.0,6516.0,0.0
+6,Drop records with no title,Cannot be identified or matched.,27254.0,27251.0,3.0
+7,Drop non-paper record types,"Removed OpenAlex types that are not research papers: book-review, dataset, editorial, erratum, letter, paratext, peer-review, reference-entry, retraction, software, standard, study-registration, supplementary-materials.",27251.0,26470.0,781.0
+8,Drop podcast episodes and placeholders,"Removed uploads whose title marks a podcast episode or a placeholder ('Title Pending'), or whose description says it is a generated podcast.",26470.0,26399.0,71.0
+9,Clean titles,"Removed HTML tags (e.g. <i>), decoded entities (&amp;), collapsed line breaks and extra spaces. Count covers both sources.",,,1.0
+10,Clean abstracts,"Removed markup, line breaks and extra spaces; removed a leading word 'Abstract' where present. Count covers both sources.",,,1551.0
+11,Relevance filter (OpenAlex),"Keep a paper only if it has an LLM term AND real security evidence: a security topic in the title backed by the abstract, two or more specific security phrases (e.g. 'prompt injection', 'backdoor attack'), one such phrase plus three general security words, or arXiv category cs.CR. The word 'exploit' alone does not count. Papers without an abstract need both an AI term and a security term in the title and are flagged 'unverified'. Removed papers are listed in excluded_papers.csv.",26399.0,12979.0,13420.0
+12,Relevance filter (arXiv),"Keep a paper only if it has an LLM term AND real security evidence: a security topic in the title backed by the abstract, two or more specific security phrases (e.g. 'prompt injection', 'backdoor attack'), one such phrase plus three general security words, or arXiv category cs.CR. The word 'exploit' alone does not count. Papers without an abstract need both an AI term and a security term in the title and are flagged 'unverified'. Removed papers are listed in excluded_papers.csv.",6516.0,6516.0,0.0
+13,Merge duplicate versions inside OpenAlex,"Same title (after lowercasing/removing punctuation) + years within 3, and either a long title (5+ words) or the same first author = one paper (e.g. preprint + published version). Kept the most 'final' version (article > conference paper > preprint); kept the highest citation count; filled gaps from other versions.",12979.0,12387.0,592.0
+14,Match arXiv papers to OpenAlex papers,"Matched in order: arXiv ID found inside OpenAlex, shared DOI, exact title (years within 2), fuzzy title (similarity >= 94%, same first author, years within 2). Matches: arXiv ID: 2,243, exact title: 857, DOI: 162, fuzzy title: 21.",6516.0,3233.0,3283.0
+15,Remove duplicate arXiv-only papers,Same title and year under different arXiv IDs (re-submissions); kept the latest.,3233.0,3232.0,1.0
+16,Combine sources,OpenAlex papers + arXiv papers that have no OpenAlex match. 'source' column: openalex / arxiv / both. arXiv-only papers have no citation counts or institutions (those come from OpenAlex).,,15619.0,3232.0
+17,Remove repeated arXiv IDs,Same arXiv ID left on two rows because the title changed between versions; kept the more cited row.,15619.0,15618.0,1.0
+18,Standardise countries,OpenAlex country codes turned into country names. Papers with no affiliation data have an empty country list.,,,6150.0
+19,Tag subtopics,Keyword rules on title+abstract (see Data Dictionary). A paper can have several tags; primary_subtopic is the first rule that matches in a fixed priority order.,,,
+20,Flag open uploads,"Papers hosted on Zenodo, figshare, OSF or ResearchGate, where anyone can upload without review. Kept, but flagged in is_open_upload so results can be checked without them.",,,994.0
+21,Flag placeholder dates,"Dates of 1 January usually mean only the year was known. Use these papers for yearly counts, not monthly ones.",,,1967.0
+22,Final dataset,One row per unique paper.,,15618.0,

@@ -1,0 +1,10 @@
+requests
+pandas
+numpy
+rapidfuzz
+pycountry
+openpyxl
+matplotlib
+seaborn
+jinja2
+jupyter
